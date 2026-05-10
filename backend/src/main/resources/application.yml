@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: ai-repository-intelligence
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/airepo}
+    username: ${DATABASE_USERNAME:airepo}
+    password: ${DATABASE_PASSWORD:airepo}
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_PROBABILITY:1.0}
+
+logging:
+  structured:
+    format:
+      console: logstash
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  workspace-root: ${REPOSITORY_WORKSPACE_ROOT:./storage/repositories}
+  max-repository-bytes: ${MAX_REPOSITORY_BYTES:250000000}
+  indexing:
+    max-file-bytes: ${MAX_INDEX_FILE_BYTES:250000}
+    chunk-target-lines: ${CHUNK_TARGET_LINES:80}
+    chunk-overlap-lines: ${CHUNK_OVERLAP_LINES:12}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    embedding-model: ${OPENAI_EMBEDDING_MODEL:text-embedding-3-small}
+    chat-model: ${OPENAI_CHAT_MODEL:gpt-4o-mini}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    timeout-seconds: ${OPENAI_TIMEOUT_SECONDS:60}
