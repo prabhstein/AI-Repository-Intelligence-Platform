@@ -2,11 +2,13 @@
 
 Production-grade Step 1 MVP for cloning GitHub repositories, indexing source files, generating embeddings, performing repository-scoped semantic search, answering grounded repository questions, and extracting lightweight Spring architecture insight.
 
+The platform is designed to run with OpenAI embeddings and chat completions when a valid key is configured. For local development, it also includes a deterministic local embedding and Q&A fallback so repository indexing, semantic search, and UI workflows remain usable without a live OpenAI key.
+
 ## Stack
 
 - Java 21, Spring Boot 3, Maven
 - PostgreSQL 16 with pgvector
-- OpenAI embeddings and chat APIs, with Spring AI dependency included for provider evolution
+- OpenAI embeddings and chat APIs, with deterministic local fallback for development
 - OpenTelemetry, Actuator metrics, structured JSON logging
 - React, TypeScript, Vite, TailwindCSS
 - Docker Compose
@@ -30,24 +32,75 @@ docs/
 
 ## Local Setup
 
-1. Set your OpenAI API key:
+### Prerequisites
+
+- Java 21 or newer
+- Maven
+- Node.js 20 or newer
+- Docker Desktop
+- Git
+
+### Environment
+
+Do not commit API keys. Configure OpenAI through your shell or a local `.env` file only.
+
+Use this placeholder when documenting or sharing configuration:
 
 ```bash
-export OPENAI_API_KEY=sk-...
+export OPENAI_API_KEY="<your-openai-api-key>"
 ```
 
-2. Start the platform:
+For local environment files, copy `.env.example` to `.env` and replace only the placeholder values. The `.env` file is intentionally ignored by git.
+
+If `OPENAI_API_KEY` is unset, set to a placeholder, invalid, or quota-limited, the backend falls back to local deterministic embeddings. That fallback is useful for local demos and development, but production deployments should use a valid OpenAI key.
+
+### Run With Docker Compose
+
+Start the full platform:
 
 ```bash
 docker compose up --build
 ```
 
-3. Open:
+Open:
 
 - Frontend: http://localhost:5173
 - Backend Swagger UI: http://localhost:8080/swagger-ui.html
 - Health: http://localhost:8080/actuator/health
 - Metrics: http://localhost:8080/actuator/metrics
+
+### Run From Source
+
+Start infrastructure:
+
+```bash
+docker compose up -d postgres otel-collector
+```
+
+Start the backend:
+
+```bash
+cd backend
+export OPENAI_API_KEY="<your-openai-api-key>"
+mvn spring-boot:run
+```
+
+Start the frontend in another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev -- --port 5173
+```
+
+### First Indexing Flow
+
+1. Open http://localhost:5173.
+2. Add a GitHub repository URL.
+3. Open the repository details page.
+4. Click `Re-index`.
+5. Watch the indexing progress panel until the repository reaches `INDEXED`.
+6. Use `Search` or `Q&A` once chunks are available.
 
 ## API
 
@@ -113,6 +166,14 @@ The backend emits:
 
 Logs are JSON structured through Logback. Traces are emitted via OpenTelemetry OTLP to the collector in Docker Compose.
 
+## AI Provider Behavior
+
+- Valid OpenAI key: indexing uses OpenAI embeddings and Q&A uses OpenAI chat completions.
+- Missing or placeholder key: indexing uses local deterministic embeddings; Q&A returns a grounded citation summary from retrieved chunks.
+- Invalid or quota-limited key: the backend logs the OpenAI failure and falls back locally so indexing does not fail hard during development.
+
+The local fallback is intentionally deterministic and dependency-light. It is not a replacement for production-grade embeddings, but it keeps the developer workflow unblocked.
+
 ## Security Controls
 
 - Only GitHub HTTPS and SSH repository URLs are accepted.
@@ -137,6 +198,16 @@ Frontend:
 cd frontend
 npm install
 npm run dev
+```
+
+Validation commands:
+
+```bash
+cd backend
+mvn test
+
+cd ../frontend
+npm run build
 ```
 
 ## Scalability Notes

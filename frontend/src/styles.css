@@ -17,3 +17,23 @@ textarea,
 select {
   font: inherit;
 }
+
+.indexing-progress-bar {
+  animation: indexing-progress 1.25s ease-in-out infinite;
+  min-width: 35%;
+  transform-origin: left center;
+}
+
+@keyframes indexing-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  50% {
+    transform: translateX(80%);
+  }
+
+  100% {
+    transform: translateX(260%);
+  }
+}
